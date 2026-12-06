@@ -201,7 +201,27 @@
       font-weight: 700;
       cursor: pointer;
     }
+    .save-btn.locked-btn {
+      background: #4b5563;
+    }
     .save-btn:disabled { opacity: 0.55; }
+    .lock-banner {
+      background: #eef2ff;
+      border: 1px solid #c7d2fe;
+      color: #3730a3;
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .locked-section {
+      opacity: 0.72;
+    }
     .toast {
       position: fixed;
       top: 72px;
@@ -244,19 +264,24 @@
 
     <!-- 탭 1: 오늘 회고 + 내일 설정 -->
     <section id="retroView" class="hidden">
-      <div id="blocksContainer"></div>
-
-      <div class="section-title">예정에 없던 일 추가 (선택)</div>
-      <div class="card">
-        <input type="text" id="extraName" placeholder="예: 갑작스러운 미팅, 아이 병원" />
-        <div class="row-2" style="margin-top:8px;">
-          <input type="text" id="extraTime" placeholder="시각 (예: 15:00–16:00)" />
-          <input type="number" id="extraDur" placeholder="길이(분)" />
-        </div>
-        <input type="text" id="extraMemo" placeholder="메모 (선택)" style="margin-top:8px;" />
+      <div id="lockBanner" class="lock-banner hidden">
+        <span>🔒 저장 완료 · 실수 방지를 위해 잠겨 있습니다.</span>
       </div>
+      <div id="retroLockWrapper">
+        <div id="blocksContainer"></div>
 
-      <div id="tomorrowSection"></div>
+        <div class="section-title">예정에 없던 일 추가 (선택)</div>
+        <div class="card">
+          <input type="text" id="extraName" placeholder="예: 갑작스러운 미팅, 아이 병원" />
+          <div class="row-2" style="margin-top:8px;">
+            <input type="text" id="extraTime" placeholder="시각 (예: 15:00–16:00)" />
+            <input type="number" id="extraDur" placeholder="길이(분)" />
+          </div>
+          <input type="text" id="extraMemo" placeholder="메모 (선택)" style="margin-top:8px;" />
+        </div>
+
+        <div id="tomorrowSection"></div>
+      </div>
     </section>
 
     <!-- 탭 2: 주간 계획 (향후 14일) -->
@@ -288,6 +313,7 @@
 
     let state = null;
     let currentTab = 'retro';
+    let retroLocked = false;
     const MODES = ['비스트', '노멀', '릴렉스'];
     const DAY_TYPES = ['평일', '토요일', '일요일·공휴일'];
 
@@ -298,13 +324,46 @@
       setTimeout(() => { el.style.display = 'none'; }, 2400);
     }
 
+    function applyLockUI() {
+      const banner = document.getElementById('lockBanner');
+      const wrapper = document.getElementById('retroLockWrapper');
+      const btn = document.getElementById('saveBtn');
+
+      banner.classList.toggle('hidden', !retroLocked);
+      wrapper.classList.toggle('locked-section', retroLocked);
+
+      wrapper.querySelectorAll('input').forEach(el => {
+        el.readOnly = retroLocked;
+      });
+
+      if (currentTab === 'retro') {
+        btn.classList.toggle('locked-btn', retroLocked);
+        btn.textContent = retroLocked ? '🔒 잠금 해제하고 수정하기' : '오늘 회고 & 내일 설정 저장';
+      } else {
+        btn.classList.remove('locked-btn');
+        btn.textContent = '주간 계획 저장';
+      }
+    }
+
+    function promptUnlockIfLocked() {
+      if (!retroLocked) return true;
+      const ok = window.confirm('⚠️ 이미 저장된 회고입니다.\n잠금을 해제하고 수정하시겠습니까?');
+      if (ok) {
+        retroLocked = false;
+        applyLockUI();
+        showToast('🔓 잠금이 해제되었습니다. 수정 후 다시 저장해 주세요.');
+        return true;
+      }
+      return false;
+    }
+
     function switchTab(tab) {
       currentTab = tab;
       document.getElementById('tabRetroBtn').classList.toggle('active', tab === 'retro');
       document.getElementById('tabPlanBtn').classList.toggle('active', tab === 'plan');
       document.getElementById('retroView').classList.toggle('hidden', tab !== 'retro');
       document.getElementById('planView').classList.toggle('hidden', tab !== 'plan');
-      document.getElementById('saveBtn').textContent = tab === 'retro' ? '오늘 회고 & 내일 설정 저장' : '주간 계획 저장';
+      applyLockUI();
     }
 
     async function loadData(dateStr) {
@@ -330,6 +389,9 @@
         if (!json.ok) throw new Error(json.error || '데이터 로드 실패');
 
         state = json.data;
+        const planned = (state.blocks || []).filter(b => b.category === '계획');
+        // 이미 저장된 회고 상태가 하나라도 있으면 잠금 상태로 시작
+        retroLocked = planned.some(b => String(b.status || '').trim() !== '');
         document.getElementById('datePicker').value = state.todayStr;
         loadingEl.classList.add('hidden');
         renderRetro();
@@ -386,18 +448,23 @@
     }
 
     function setStatus(idx, st) {
+      if (!promptUnlockIfLocked()) return;
       const planned = state.blocks.filter(b => b.category === '계획');
       planned[idx].status = planned[idx].status === st ? '' : st;
       renderRetro();
+      applyLockUI();
     }
 
     function setTag(idx, tag) {
+      if (!promptUnlockIfLocked()) return;
       const planned = state.blocks.filter(b => b.category === '계획');
       planned[idx].reasonTag = planned[idx].reasonTag === tag ? '' : tag;
       renderRetro();
+      applyLockUI();
     }
 
     function setField(idx, key, val) {
+      if (retroLocked) return;
       const planned = state.blocks.filter(b => b.category === '계획');
       planned[idx][key] = val;
     }
@@ -431,17 +498,21 @@
     }
 
     function setTomorrowMode(m) {
+      if (!promptUnlockIfLocked()) return;
       state.tomorrowPlan.confirmedMode = m;
       renderTomorrow();
+      applyLockUI();
     }
 
     function toggleTomorrowTopic(t) {
+      if (!promptUnlockIfLocked()) return;
       const arr = state.tomorrowPlan.topics || [];
       const i = arr.indexOf(t);
       if (i >= 0) arr.splice(i, 1);
       else arr.push(t);
       state.tomorrowPlan.topics = arr;
       renderTomorrow();
+      applyLockUI();
     }
 
     function renderPlans() {
@@ -509,6 +580,11 @@
     }
 
     async function handleSave() {
+      if (currentTab === 'retro' && retroLocked) {
+        promptUnlockIfLocked();
+        return;
+      }
+
       const btn = document.getElementById('saveBtn');
       const prevLabel = btn.textContent;
       btn.disabled = true;
@@ -533,7 +609,8 @@
           document.getElementById('extraTime').value = '';
           document.getElementById('extraDur').value = '';
           document.getElementById('extraMemo').value = '';
-          showToast('✅ ' + (res.message || '저장되었습니다!'));
+          retroLocked = true;
+          showToast('🔒 ' + (res.message || '저장 및 잠금 완료!'));
         } else {
           const res = await postApi({ action: 'savePlans', plans: state.plans });
           showToast('✅ ' + (res.message || '주간 계획이 저장되었습니다!'));
@@ -542,9 +619,16 @@
         showToast('오류: ' + err.message);
       } finally {
         btn.disabled = false;
-        btn.textContent = prevLabel;
+        applyLockUI();
       }
     }
+
+    // 잠금 상태에서 텍스트 입력칸을 탭해도 잠금 해제 확인창 표시
+    document.getElementById('retroLockWrapper').addEventListener('click', function(e) {
+      if (retroLocked && e.target.tagName === 'INPUT') {
+        promptUnlockIfLocked();
+      }
+    });
 
     function escapeHtml(s) {
       return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
