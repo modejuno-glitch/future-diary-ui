@@ -96,16 +96,89 @@
     .block-head {
       display: flex;
       justify-content: space-between;
-      align-items: baseline;
-      margin-bottom: 4px;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .card.collapsible .block-head {
+      cursor: pointer;
+    }
+    .card.collapsed .block-head {
+      margin-bottom: 0;
+    }
+    .card.collapsed .block-body {
+      display: none;
+    }
+    .block-head-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
     }
     .block-time {
-      font-family: monospace;
-      font-size: 13px;
-      color: var(--muted);
-      font-weight: 600;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+      font-size: 15px;
+      color: #1e40af;
+      background: #eff6ff;
+      padding: 3px 9px;
+      border-radius: 8px;
+      font-weight: 700;
+      white-space: nowrap;
     }
-    .block-name { font-size: 16px; font-weight: 700; }
+    .block-name {
+      font-size: 16px;
+      font-weight: 700;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .status-badge {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .status-badge.st-했다 { background: var(--green-bg); color: #15803d; }
+    .status-badge.st-변경 { background: var(--amber-bg); color: #b45309; }
+    .status-badge.st-못함 { background: var(--red-bg); color: #b91c1c; }
+    .status-badge.st-미입력 { background: #f3f4f6; color: #6b7280; }
+    .collapse-chevron {
+      font-size: 14px;
+      color: var(--muted);
+      width: 16px;
+      text-align: center;
+    }
+    .retro-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .retro-summary {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .toolbar-btns {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .mini-btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: #374151;
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .mini-btn:active { background: #f3f4f6; }
     .block-sentence {
       font-size: 14px;
       color: #374151;
@@ -267,6 +340,13 @@
       <div id="lockBanner" class="lock-banner hidden">
         <span>🔒 저장 완료 · 실수 방지를 위해 잠겨 있습니다.</span>
       </div>
+      <div id="retroToolbar" class="retro-toolbar hidden">
+        <span id="retroSummary" class="retro-summary"></span>
+        <div class="toolbar-btns">
+          <button type="button" class="mini-btn" onclick="collapseAllCards()">전체 접기</button>
+          <button type="button" class="mini-btn" onclick="expandAllCards()">전체 펴기</button>
+        </div>
+      </div>
       <div id="retroLockWrapper">
         <div id="blocksContainer"></div>
 
@@ -314,6 +394,7 @@
     let state = null;
     let currentTab = 'retro';
     let retroLocked = false;
+    let expandedCards = new Set();
     const MODES = ['비스트', '노멀', '릴렉스'];
     const DAY_TYPES = ['평일', '토요일', '일요일·공휴일'];
 
@@ -324,12 +405,44 @@
       setTimeout(() => { el.style.display = 'none'; }, 2400);
     }
 
+    function resetExpandedForLockState() {
+      const planned = (state && state.blocks ? state.blocks : []).filter(b => b.category === '계획');
+      if (retroLocked) {
+        expandedCards = new Set();
+      } else {
+        expandedCards = new Set(planned.map((_, i) => i));
+      }
+    }
+
+    function toggleCardExpand(idx) {
+      if (!retroLocked) return;
+      if (expandedCards.has(idx)) expandedCards.delete(idx);
+      else expandedCards.add(idx);
+      renderRetro();
+      applyLockUI();
+    }
+
+    function collapseAllCards() {
+      expandedCards = new Set();
+      renderRetro();
+      applyLockUI();
+    }
+
+    function expandAllCards() {
+      const planned = (state && state.blocks ? state.blocks : []).filter(b => b.category === '계획');
+      expandedCards = new Set(planned.map((_, i) => i));
+      renderRetro();
+      applyLockUI();
+    }
+
     function applyLockUI() {
       const banner = document.getElementById('lockBanner');
+      const toolbar = document.getElementById('retroToolbar');
       const wrapper = document.getElementById('retroLockWrapper');
       const btn = document.getElementById('saveBtn');
 
       banner.classList.toggle('hidden', !retroLocked);
+      toolbar.classList.toggle('hidden', !retroLocked);
       wrapper.classList.toggle('locked-section', retroLocked);
 
       wrapper.querySelectorAll('input').forEach(el => {
@@ -350,6 +463,8 @@
       const ok = window.confirm('⚠️ 이미 저장된 회고입니다.\n잠금을 해제하고 수정하시겠습니까?');
       if (ok) {
         retroLocked = false;
+        resetExpandedForLockState();
+        renderRetro();
         applyLockUI();
         showToast('🔓 잠금이 해제되었습니다. 수정 후 다시 저장해 주세요.');
         return true;
@@ -392,6 +507,7 @@
         const planned = (state.blocks || []).filter(b => b.category === '계획');
         // 이미 저장된 회고 상태가 하나라도 있으면 잠금 상태로 시작
         retroLocked = planned.some(b => String(b.status || '').trim() !== '');
+        resetExpandedForLockState();
         document.getElementById('datePicker').value = state.todayStr;
         loadingEl.classList.add('hidden');
         renderRetro();
@@ -407,12 +523,27 @@
       const container = document.getElementById('blocksContainer');
       const planned = (state.blocks || []).filter(b => b.category === '계획');
       if (planned.length === 0) {
+        document.getElementById('retroSummary').textContent = '';
         container.innerHTML = '<div class="empty-msg">선택한 날짜(' + state.todayStr + ')에 생성된 일기 블록이 없습니다.</div>';
         return;
       }
 
+      const doneCnt = planned.filter(b => b.status === '했다').length;
+      const chgCnt = planned.filter(b => b.status === '변경').length;
+      const missCnt = planned.filter(b => b.status === '못함').length;
+      document.getElementById('retroSummary').textContent =
+        `총 ${planned.length}개 · 했다 ${doneCnt} · 변경 ${chgCnt} · 못함 ${missCnt}`;
+
       container.innerHTML = planned.map((b, idx) => {
         const showDetail = (b.status === '변경' || b.status === '못함');
+        const isExpanded = !retroLocked || expandedCards.has(idx);
+        const cardClasses = [
+          'card',
+          'status-' + (b.status || ''),
+          retroLocked ? 'collapsible' : '',
+          isExpanded ? '' : 'collapsed',
+        ].filter(Boolean).join(' ');
+        const statusLabel = b.status || '미입력';
         const tagsHtml = (state.reasonTags || []).map(tag => {
           const active = b.reasonTag === tag ? 'active' : '';
           return `<button type="button" class="chip ${active}" onclick="setTag(${idx}, '${tag}')">${tag}</button>`;
@@ -424,23 +555,28 @@
           : '';
 
         return `
-          <div class="card status-${b.status || ''}" id="card-${idx}">
-            <div class="block-head">
+          <div class="${cardClasses}" id="card-${idx}">
+            <div class="block-head" ${retroLocked ? `onclick="toggleCardExpand(${idx})"` : ''}>
               <span class="block-name">${escapeHtml(b.blockName)}</span>
-              <span class="block-time">${escapeHtml(b.timeRange)}</span>
+              <div class="block-head-right">
+                <span class="block-time">${escapeHtml(b.timeRange)}</span>
+                ${retroLocked ? `<span class="status-badge st-${statusLabel}">${statusLabel}</span><span class="collapse-chevron">${isExpanded ? '▾' : '▸'}</span>` : ''}
+              </div>
             </div>
-            <div class="block-sentence">${escapeHtml(b.sentence)}</div>
-            <div class="status-group">
-              ${['했다', '변경', '못함'].map(st => `
-                <button type="button" class="st-btn ${b.status === st ? 'active-' + st : ''}" onclick="setStatus(${idx}, '${st}')">${st}</button>
-              `).join('')}
-            </div>
-            <div class="detail-box ${showDetail ? '' : 'hidden'}" id="detail-${idx}">
-              <label class="field-label">사유 태그</label>
-              <div class="chips">${tagsHtml}</div>
-              ${actualInput}
-              <label class="field-label">한 줄 메모 (선택)</label>
-              <input type="text" value="${escapeAttr(b.memo)}" oninput="setField(${idx}, 'memo', this.value)" placeholder="실제로 어떻게 바뀌었나요?" />
+            <div class="block-body">
+              <div class="block-sentence">${escapeHtml(b.sentence)}</div>
+              <div class="status-group">
+                ${['했다', '변경', '못함'].map(st => `
+                  <button type="button" class="st-btn ${b.status === st ? 'active-' + st : ''}" onclick="setStatus(${idx}, '${st}')">${st}</button>
+                `).join('')}
+              </div>
+              <div class="detail-box ${showDetail ? '' : 'hidden'}" id="detail-${idx}">
+                <label class="field-label">사유 태그</label>
+                <div class="chips">${tagsHtml}</div>
+                ${actualInput}
+                <label class="field-label">한 줄 메모 (선택)</label>
+                <input type="text" value="${escapeAttr(b.memo)}" oninput="setField(${idx}, 'memo', this.value)" placeholder="실제로 어떻게 바뀌었나요?" />
+              </div>
             </div>
           </div>
         `;
@@ -610,6 +746,8 @@
           document.getElementById('extraDur').value = '';
           document.getElementById('extraMemo').value = '';
           retroLocked = true;
+          resetExpandedForLockState();
+          renderRetro();
           showToast('🔒 ' + (res.message || '저장 및 잠금 완료!'));
         } else {
           const res = await postApi({ action: 'savePlans', plans: state.plans });
