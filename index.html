@@ -597,6 +597,102 @@
     }
     @keyframes spin { to { transform: rotate(360deg); } }
 
+    /* 오늘의 할 일 카드 */
+    .todo-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-left: 4px solid #d97706;
+      border-radius: 14px;
+      padding: 13px 15px;
+      margin-bottom: 14px;
+    }
+    .todo-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #b45309;
+      margin-bottom: 8px;
+    }
+    .todo-list {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--ink);
+    }
+    .todo-due {
+      font-size: 12px;
+      color: var(--muted);
+      margin-left: 4px;
+    }
+
+    /* 내일 일정 선택 모달 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 80;
+      padding: 16px;
+    }
+    .modal-backdrop.hidden { display: none; }
+    .modal-sheet {
+      width: 100%;
+      max-width: 560px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 18px;
+      max-height: 82vh;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.22);
+    }
+    .modal-title { font-size: 17px; font-weight: 700; color: var(--ink); }
+    .modal-sub { font-size: 13.5px; color: var(--muted); line-height: 1.5; }
+    .modal-bulk { display: flex; gap: 8px; }
+    .event-check-list {
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 42vh;
+    }
+    .event-check-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--bg);
+      cursor: pointer;
+    }
+    .event-check-item input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin-top: 2px;
+      accent-color: var(--accent);
+      flex-shrink: 0;
+    }
+    .event-check-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .event-check-time { font-size: 12.5px; font-weight: 700; color: var(--accent); }
+    .event-check-name { font-size: 14.5px; font-weight: 600; color: var(--ink); }
+    .event-check-loc { font-size: 12.5px; color: var(--muted); }
+    .modal-actions { display: grid; grid-template-columns: 1fr 1.6fr; gap: 8px; }
+    .modal-cancel-btn {
+      height: 46px;
+      border-radius: 12px;
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
     @media (max-width: 360px) {
       .header-date { font-size: 21px; }
       .block-time { font-size: 14px; padding: 3px 8px; }
@@ -639,6 +735,8 @@
         <span>저장 완료 · 실수 방지를 위해 잠겨 있습니다.</span>
       </div>
 
+      <div id="todoSection"></div>
+
       <div id="retroProgress"></div>
 
       <div id="retroToolbar" class="retro-toolbar hidden">
@@ -675,6 +773,22 @@
 
   <div class="sticky-footer">
     <button id="saveBtn" class="save-btn" onclick="handleSave()">저장하기</button>
+  </div>
+
+  <div id="tomorrowEventsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="modal-title">내일 일정 반영 확인</div>
+      <div id="tomorrowEventsSub" class="modal-sub"></div>
+      <div class="modal-bulk">
+        <button type="button" class="mini-btn" onclick="selectAllTomorrowEvents(true)">전체 선택</button>
+        <button type="button" class="mini-btn" onclick="selectAllTomorrowEvents(false)">전체 해제</button>
+      </div>
+      <div id="tomorrowEventsList" class="event-check-list"></div>
+      <div class="modal-actions">
+        <button type="button" class="modal-cancel-btn" onclick="closeTomorrowEventsModal()">취소</button>
+        <button type="button" class="save-btn" style="height:46px;" onclick="confirmTomorrowEventsAndSave()">반영 후 최종 저장</button>
+      </div>
+    </div>
   </div>
 
   <script>
@@ -843,6 +957,7 @@
         document.getElementById('datePicker').value = state.todayStr;
         renderHeaderDate();
         loadingEl.classList.add('hidden');
+        renderTodos();
         renderRetro();
         renderTomorrow();
         renderPlans();
@@ -878,6 +993,25 @@
             <span><i class="dot dot-miss"></i>못함 <b>${miss}</b></span>
             <span><i class="dot dot-none"></i>미입력 <b>${none}</b></span>
           </div>
+        </div>
+      `;
+    }
+
+    function renderTodos() {
+      const sec = document.getElementById('todoSection');
+      const tasks = (state && state.pendingTasks) ? state.pendingTasks : [];
+      if (tasks.length === 0) {
+        sec.innerHTML = '';
+        return;
+      }
+      const itemsHtml = tasks.map(t => {
+        const due = t.due ? `<span class="todo-due">(~${escapeHtml(t.due)})</span>` : '';
+        return `<li>${escapeHtml(t.title)}${due}</li>`;
+      }).join('');
+      sec.innerHTML = `
+        <div class="todo-card">
+          <div class="todo-title">오늘의 할 일 (${tasks.length})</div>
+          <ul class="todo-list">${itemsHtml}</ul>
         </div>
       `;
     }
@@ -1088,23 +1222,114 @@
       return json;
     }
 
+    function openTomorrowEventsModal() {
+      const events = (state && state.tomorrowEvents) ? state.tomorrowEvents : [];
+      document.getElementById('tomorrowEventsSub').textContent =
+        `내일(${state.tomorrowStr} ${state.tomorrowDow})은 이런 일정이 있습니다. 내일 일기에 반영할까요?`;
+      document.getElementById('tomorrowEventsList').innerHTML = events.map((ev, idx) => `
+        <label class="event-check-item">
+          <input type="checkbox" ${ev.selected ? 'checked' : ''} onchange="toggleTomorrowEvent(${idx}, this.checked)" />
+          <div class="event-check-meta">
+            <span class="event-check-time">${escapeHtml(ev.timeRange)}</span>
+            <span class="event-check-name">${escapeHtml(ev.title)}</span>
+            ${ev.location ? `<span class="event-check-loc">장소: ${escapeHtml(ev.location)}</span>` : ''}
+          </div>
+        </label>
+      `).join('');
+      document.getElementById('tomorrowEventsModal').classList.remove('hidden');
+    }
+
+    function closeTomorrowEventsModal() {
+      document.getElementById('tomorrowEventsModal').classList.add('hidden');
+    }
+
+    function toggleTomorrowEvent(idx, checked) {
+      if (state && state.tomorrowEvents && state.tomorrowEvents[idx]) {
+        state.tomorrowEvents[idx].selected = !!checked;
+      }
+    }
+
+    function selectAllTomorrowEvents(checked) {
+      if (!state || !state.tomorrowEvents) return;
+      state.tomorrowEvents.forEach(ev => { ev.selected = !!checked; });
+      openTomorrowEventsModal();
+    }
+
+    async function confirmTomorrowEventsAndSave() {
+      closeTomorrowEventsModal();
+      const selectedKeys = (state && state.tomorrowEvents ? state.tomorrowEvents : [])
+        .filter(ev => ev.selected)
+        .map(ev => ev.key);
+      await executeSaveRetro(true, selectedKeys);
+    }
+
+    async function executeSaveRetro(isFinalSave, tomorrowSelectedEventKeys) {
+      const btn = document.getElementById('saveBtn');
+      const plannedBlocks = (state && state.blocks ? state.blocks : []).filter(b => b.category === '계획');
+      const filledCount = plannedBlocks.filter(b => String(b.status || '').trim() !== '').length;
+
+      btn.disabled = true;
+      btn.textContent = '저장 중...';
+
+      try {
+        const extraName = document.getElementById('extraName').value.trim();
+        const payload = {
+          dateStr: state.todayStr,
+          blocks: plannedBlocks,
+          tomorrowPlan: state.tomorrowPlan,
+          tomorrowDateStr: state.tomorrowStr,
+          tomorrowSelectedEventKeys: tomorrowSelectedEventKeys,
+          extraItem: extraName ? {
+            name: extraName,
+            timeRange: document.getElementById('extraTime').value.trim(),
+            duration: document.getElementById('extraDur').value.trim(),
+            memo: document.getElementById('extraMemo').value.trim(),
+          } : null,
+        };
+        await postApi({ action: 'saveRetro', payload: payload });
+        document.getElementById('extraName').value = '';
+        document.getElementById('extraTime').value = '';
+        document.getElementById('extraDur').value = '';
+        document.getElementById('extraMemo').value = '';
+        if (isFinalSave) {
+          retroLocked = true;
+          resetExpandedForLockState();
+          renderRetro();
+          showToast('최종 저장 및 잠금 완료!');
+        } else {
+          retroLocked = false;
+          showToast(`임시 저장되었습니다. (${filledCount}/${plannedBlocks.length}개 입력 · 수정 가능)`);
+        }
+      } catch (err) {
+        showToast('오류: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        applyLockUI();
+      }
+    }
+
     async function handleSave() {
       if (currentTab === 'retro' && retroLocked) {
         promptUnlockIfLocked();
         return;
       }
 
-      let isFinalSave = false;
-      let plannedBlocks = [];
-      let filledCount = 0;
       if (currentTab === 'retro') {
-        plannedBlocks = (state && state.blocks ? state.blocks : []).filter(b => b.category === '계획');
-        filledCount = plannedBlocks.filter(b => String(b.status || '').trim() !== '').length;
-        isFinalSave = plannedBlocks.length > 0 && filledCount === plannedBlocks.length;
+        const plannedBlocks = (state && state.blocks ? state.blocks : []).filter(b => b.category === '계획');
+        const filledCount = plannedBlocks.filter(b => String(b.status || '').trim() !== '').length;
+        const isFinalSave = plannedBlocks.length > 0 && filledCount === plannedBlocks.length;
         if (isFinalSave) {
-          const ok = window.confirm('모든 블록 입력이 완료되었습니다.\n최종 저장하시겠습니까?');
+          if (state && state.tomorrowEvents && state.tomorrowEvents.length > 0) {
+            openTomorrowEventsModal();
+            return;
+          }
+          const ok = window.confirm('모든 블록 입력이 완료되었습니다.\n내일은 예정된 일정이 없습니다. 최종 저장하시겠습니까?');
           if (!ok) return;
+          await executeSaveRetro(true, []);
+          return;
         }
+        await executeSaveRetro(false, undefined);
+        return;
       }
 
       const btn = document.getElementById('saveBtn');
@@ -1112,37 +1337,8 @@
       btn.textContent = '저장 중...';
 
       try {
-        if (currentTab === 'retro') {
-          const extraName = document.getElementById('extraName').value.trim();
-          const payload = {
-            dateStr: state.todayStr,
-            blocks: plannedBlocks,
-            tomorrowPlan: state.tomorrowPlan,
-            extraItem: extraName ? {
-              name: extraName,
-              timeRange: document.getElementById('extraTime').value.trim(),
-              duration: document.getElementById('extraDur').value.trim(),
-              memo: document.getElementById('extraMemo').value.trim(),
-            } : null,
-          };
-          const res = await postApi({ action: 'saveRetro', payload: payload });
-          document.getElementById('extraName').value = '';
-          document.getElementById('extraTime').value = '';
-          document.getElementById('extraDur').value = '';
-          document.getElementById('extraMemo').value = '';
-          if (isFinalSave) {
-            retroLocked = true;
-            resetExpandedForLockState();
-            renderRetro();
-            showToast('최종 저장 및 잠금 완료!');
-          } else {
-            retroLocked = false;
-            showToast(`임시 저장되었습니다. (${filledCount}/${plannedBlocks.length}개 입력 · 수정 가능)`);
-          }
-        } else {
-          const res = await postApi({ action: 'savePlans', plans: state.plans });
-          showToast(res.message || '주간 계획이 저장되었습니다!');
-        }
+        const res = await postApi({ action: 'savePlans', plans: state.plans });
+        showToast(res.message || '주간 계획이 저장되었습니다!');
       } catch (err) {
         showToast('오류: ' + err.message);
       } finally {
