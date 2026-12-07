@@ -771,8 +771,17 @@
       });
 
       if (currentTab === 'retro') {
+        const planned = (state && state.blocks ? state.blocks : []).filter(b => b.category === '계획');
+        const filledCount = planned.filter(b => String(b.status || '').trim() !== '').length;
+        const allCompleted = planned.length > 0 && filledCount === planned.length;
         btn.classList.toggle('locked-btn', retroLocked);
-        btn.textContent = retroLocked ? '잠금 해제하고 수정하기' : '오늘 회고 & 내일 설정 저장';
+        if (retroLocked) {
+          btn.textContent = '잠금 해제하고 수정하기';
+        } else if (allCompleted) {
+          btn.textContent = '최종 저장하기';
+        } else {
+          btn.textContent = `임시 저장 (${filledCount}/${planned.length})`;
+        }
       } else {
         btn.classList.remove('locked-btn');
         btn.textContent = '주간 계획 저장';
@@ -828,8 +837,8 @@
 
         state = json.data;
         const planned = (state.blocks || []).filter(b => b.category === '계획');
-        // 이미 저장된 회고 상태가 하나라도 있으면 잠금 상태로 시작
-        retroLocked = planned.some(b => String(b.status || '').trim() !== '');
+        // 모든 계획 블록이 입력되어 있을 때만 최종 저장(잠금) 상태로 시작, 일부만 입력된 경우는 임시저장(수정 가능)
+        retroLocked = planned.length > 0 && planned.every(b => String(b.status || '').trim() !== '');
         resetExpandedForLockState();
         document.getElementById('datePicker').value = state.todayStr;
         renderHeaderDate();
@@ -1085,6 +1094,19 @@
         return;
       }
 
+      let isFinalSave = false;
+      let plannedBlocks = [];
+      let filledCount = 0;
+      if (currentTab === 'retro') {
+        plannedBlocks = (state && state.blocks ? state.blocks : []).filter(b => b.category === '계획');
+        filledCount = plannedBlocks.filter(b => String(b.status || '').trim() !== '').length;
+        isFinalSave = plannedBlocks.length > 0 && filledCount === plannedBlocks.length;
+        if (isFinalSave) {
+          const ok = window.confirm('모든 블록 입력이 완료되었습니다.\n최종 저장하시겠습니까?');
+          if (!ok) return;
+        }
+      }
+
       const btn = document.getElementById('saveBtn');
       btn.disabled = true;
       btn.textContent = '저장 중...';
@@ -1094,7 +1116,7 @@
           const extraName = document.getElementById('extraName').value.trim();
           const payload = {
             dateStr: state.todayStr,
-            blocks: state.blocks.filter(b => b.category === '계획'),
+            blocks: plannedBlocks,
             tomorrowPlan: state.tomorrowPlan,
             extraItem: extraName ? {
               name: extraName,
@@ -1108,10 +1130,15 @@
           document.getElementById('extraTime').value = '';
           document.getElementById('extraDur').value = '';
           document.getElementById('extraMemo').value = '';
-          retroLocked = true;
-          resetExpandedForLockState();
-          renderRetro();
-          showToast(res.message || '저장 및 잠금 완료!');
+          if (isFinalSave) {
+            retroLocked = true;
+            resetExpandedForLockState();
+            renderRetro();
+            showToast('최종 저장 및 잠금 완료!');
+          } else {
+            retroLocked = false;
+            showToast(`임시 저장되었습니다. (${filledCount}/${plannedBlocks.length}개 입력 · 수정 가능)`);
+          }
         } else {
           const res = await postApi({ action: 'savePlans', plans: state.plans });
           showToast(res.message || '주간 계획이 저장되었습니다!');
