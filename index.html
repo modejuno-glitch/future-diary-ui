@@ -109,6 +109,13 @@
     .card.collapsed .block-body {
       display: none;
     }
+    .block-head-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+    }
     .block-head-right {
       display: flex;
       align-items: center;
@@ -125,6 +132,7 @@
       border-radius: 8px;
       font-weight: 700;
       white-space: nowrap;
+      flex-shrink: 0;
     }
     .block-name {
       font-size: 16px;
@@ -557,11 +565,11 @@
         return `
           <div class="${cardClasses}" id="card-${idx}">
             <div class="block-head" ${retroLocked ? `onclick="toggleCardExpand(${idx})"` : ''}>
-              <span class="block-name">${escapeHtml(b.blockName)}</span>
-              <div class="block-head-right">
+              <div class="block-head-left">
                 <span class="block-time">${escapeHtml(b.timeRange)}</span>
-                ${retroLocked ? `<span class="status-badge st-${statusLabel}">${statusLabel}</span><span class="collapse-chevron">${isExpanded ? '▾' : '▸'}</span>` : ''}
+                <span class="block-name">${escapeHtml(b.blockName)}</span>
               </div>
+              ${retroLocked ? `<div class="block-head-right"><span class="status-badge st-${statusLabel}">${statusLabel}</span><span class="collapse-chevron">${isExpanded ? '▾' : '▸'}</span></div>` : ''}
             </div>
             <div class="block-body">
               <div class="block-sentence">${escapeHtml(b.sentence)}</div>
