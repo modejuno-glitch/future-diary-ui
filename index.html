@@ -2,117 +2,341 @@
 <html lang="ko">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="theme-color" content="#ffffff" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="theme-color" content="#f6f3ee" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#171614" media="(prefers-color-scheme: dark)" />
   <title>가상 일기</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;700&display=swap" />
   <style>
+    /* ───────── 디자인 토큰 ───────── */
     :root {
-      --bg: #f4f6f9;
-      --card: #ffffff;
-      --text: #1f2937;
-      --muted: #6b7280;
-      --border: #e5e7eb;
-      --primary: #1d4ed8;
-      --green: #16a34a;
-      --green-bg: #dcfce7;
-      --amber: #d97706;
-      --amber-bg: #fef3c7;
-      --red: #dc2626;
-      --red-bg: #fee2e2;
-      --chip-bg: #f3f4f6;
-      --chip-active: #1d4ed8;
+      color-scheme: light dark;
+
+      --bg: #f6f3ee;
+      --surface: #fffdf9;
+      --surface-2: #f1ece4;
+      --surface-3: #e9e3d9;
+      --ink: #23211d;
+      --ink-2: #4b4740;
+      --muted: #8a8378;
+      --line: #e5dfd4;
+      --line-strong: #d6cec1;
+
+      --accent: #2d3e5c;          /* 잉크 네이비 */
+      --accent-soft: #e6e9f0;
+      --on-accent: #fffdf9;
+
+      --done: #4f7a5a;   --done-bg: #e5eee3;
+      --change: #a87424; --change-bg: #f5ebd7;
+      --miss: #b0503a;   --miss-bg: #f5e1da;
+      --none: #b9b2a6;
+
+      --mode-beast: #b0503a;
+      --mode-normal: #2d3e5c;
+      --mode-relax: #4f7a5a;
+
+      --shadow: 0 1px 2px rgba(60, 45, 20, 0.04), 0 4px 14px rgba(60, 45, 20, 0.05);
+      --radius: 18px;
+      --radius-sm: 12px;
+
+      --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      --font-serif: "Noto Serif KR", "Apple Myungjo", "Nanum Myeongjo", serif;
+      --font-num: "Pretendard Variable", Pretendard, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #171614;
+        --surface: #211f1c;
+        --surface-2: #2a2824;
+        --surface-3: #34312c;
+        --ink: #ece7de;
+        --ink-2: #c8c1b5;
+        --muted: #8f887c;
+        --line: #322f2a;
+        --line-strong: #423e37;
+
+        --accent: #a9bbdc;
+        --accent-soft: #283142;
+        --on-accent: #171614;
+
+        --done: #8fbf98;   --done-bg: #223127;
+        --change: #dcb067; --change-bg: #362c1b;
+        --miss: #e48c75;   --miss-bg: #3a231d;
+        --none: #5a554d;
+
+        --mode-beast: #d97a63;
+        --mode-normal: #8fa5cf;
+        --mode-relax: #7fb08a;
+
+        --shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+      }
+    }
+
+    /* ───────── 기본 ───────── */
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html { background: var(--bg); }
     body {
       margin: 0;
-      padding: 0 0 92px 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      padding: 0 0 calc(104px + env(safe-area-inset-bottom)) 0;
+      font-family: var(--font-sans);
       background: var(--bg);
-      color: var(--text);
+      color: var(--ink);
       font-size: 15px;
+      line-height: 1.5;
+      letter-spacing: -0.01em;
+      -webkit-font-smoothing: antialiased;
     }
+    button { font-family: inherit; letter-spacing: inherit; }
+    svg { display: block; }
+    .hidden { display: none !important; }
+
+    /* ───────── 헤더 ───────── */
     header {
       position: sticky;
       top: 0;
       z-index: 20;
-      background: #fff;
-      border-bottom: 1px solid var(--border);
-      padding: 12px 16px 0 16px;
+      background: color-mix(in srgb, var(--bg) 88%, transparent);
+      -webkit-backdrop-filter: saturate(1.4) blur(14px);
+      backdrop-filter: saturate(1.4) blur(14px);
+      border-bottom: 1px solid var(--line);
+      padding: calc(14px + env(safe-area-inset-top)) 18px 12px;
     }
+    .header-inner { max-width: 600px; margin: 0 auto; }
     .top-bar {
       display: flex;
       justify-content: space-between;
-      align-items: center;
-      margin-bottom: 10px;
+      align-items: flex-end;
+      gap: 12px;
+      margin-bottom: 14px;
     }
-    .app-title { font-size: 18px; font-weight: 700; }
-    .date-picker {
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 6px 10px;
-      font-size: 14px;
-      background: #f9fafb;
-    }
-    .tabs { display: flex; gap: 4px; }
-    .tab-btn {
-      flex: 1;
-      border: none;
-      background: none;
-      padding: 10px 0;
-      font-size: 15px;
+    .title-wrap { min-width: 0; }
+    .app-title {
+      font-size: 12px;
       font-weight: 600;
       color: var(--muted);
-      border-bottom: 3px solid transparent;
+      letter-spacing: 0.02em;
+      margin-bottom: 2px;
+    }
+    .header-date {
+      font-family: var(--font-serif);
+      font-size: 24px;
+      font-weight: 700;
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+    .header-date .dow {
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--ink-2);
+      margin-left: 6px;
+    }
+    .date-pill {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      color: var(--ink-2);
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .date-pill svg { width: 16px; height: 16px; color: var(--muted); }
+    .date-picker {
+      border: none;
+      background: transparent;
+      color: var(--ink);
+      font-family: var(--font-num);
+      font-size: 13px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      padding: 0;
+      width: auto;
+      outline: none;
+    }
+
+    /* 세그먼트 탭 */
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      padding: 4px;
+      background: var(--surface-2);
+      border-radius: 14px;
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      height: 38px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--muted);
       cursor: pointer;
+      transition: background .18s ease, color .18s ease, box-shadow .18s ease;
     }
     .tab-btn.active {
-      color: var(--primary);
-      border-bottom-color: var(--primary);
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 3px rgba(40, 30, 10, 0.08);
     }
+
+    /* ───────── 본문 ───────── */
     main {
       max-width: 600px;
       margin: 0 auto;
-      padding: 14px 12px;
+      padding: 18px 14px 8px;
     }
     .section-title {
-      font-size: 14px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: var(--font-serif);
+      font-size: 17px;
       font-weight: 700;
+      color: var(--ink);
+      margin: 28px 4px 12px;
+    }
+    .section-title:first-child { margin-top: 6px; }
+    .section-sub {
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 500;
       color: var(--muted);
-      margin: 18px 4px 8px 4px;
     }
+
     .card {
-      background: var(--card);
-      border-radius: 14px;
-      padding: 14px;
-      margin-bottom: 12px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
-      border: 1px solid var(--border);
+      position: relative;
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 10px;
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
     }
-    .card.status-했다 { border-left: 5px solid var(--green); }
-    .card.status-변경 { border-left: 5px solid var(--amber); }
-    .card.status-못함 { border-left: 5px solid var(--red); }
+
+    /* 오늘의 기록 진행률 */
+    .progress-card { padding: 16px 16px 14px; }
+    .progress-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 10px;
+    }
+    .progress-label { font-size: 13px; font-weight: 600; color: var(--ink-2); }
+    .progress-count {
+      font-family: var(--font-num);
+      font-variant-numeric: tabular-nums;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .progress-count b { font-size: 20px; color: var(--ink); font-weight: 700; margin-right: 2px; }
+    .progress-bar {
+      display: flex;
+      height: 8px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: var(--surface-3);
+      gap: 2px;
+    }
+    .progress-bar .seg { height: 100%; transition: width .3s ease; }
+    .seg-done { background: var(--done); }
+    .seg-change { background: var(--change); }
+    .seg-miss { background: var(--miss); }
+    .progress-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 14px;
+      margin-top: 10px;
+      font-size: 12.5px;
+      color: var(--ink-2);
+    }
+    .progress-legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .progress-legend b { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--ink); }
+    .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+    .dot-done { background: var(--done); }
+    .dot-change { background: var(--change); }
+    .dot-miss { background: var(--miss); }
+    .dot-none { background: var(--none); }
+
+    /* 잠금 배너 */
+    .lock-banner {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-radius: var(--radius-sm);
+      padding: 11px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+    .lock-banner svg { width: 16px; height: 16px; flex-shrink: 0; }
+
+    .retro-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin: 18px 4px 10px;
+    }
+    .retro-summary { font-size: 13px; font-weight: 600; color: var(--muted); }
+    .toolbar-btns { display: flex; gap: 6px; flex-shrink: 0; }
+    .mini-btn {
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      color: var(--ink-2);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .mini-btn:active { background: var(--surface-2); }
+
+    /* 블록 카드 */
+    .block-card { padding: 14px 16px 16px 18px; overflow: hidden; }
+    .block-card::before {
+      content: "";
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 4px;
+      background: transparent;
+      transition: background .2s ease;
+    }
+    .block-card.status-했다::before { background: var(--done); }
+    .block-card.status-변경::before { background: var(--change); }
+    .block-card.status-못함::before { background: var(--miss); }
 
     .block-head {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 8px;
-      margin-bottom: 6px;
+      gap: 10px;
+      margin-bottom: 8px;
     }
-    .card.collapsible .block-head {
-      cursor: pointer;
-    }
-    .card.collapsed .block-head {
-      margin-bottom: 0;
-    }
-    .card.collapsed .block-body {
-      display: none;
-    }
+    .card.collapsible .block-head { cursor: pointer; }
+    .card.collapsed { padding-bottom: 14px; }
+    .card.collapsed .block-head { margin-bottom: 0; }
+    .card.collapsed .block-body { display: none; }
     .block-head-left {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
       min-width: 0;
       flex: 1;
     }
@@ -123,16 +347,17 @@
       flex-shrink: 0;
     }
     .block-time {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-family: var(--font-num);
       font-variant-numeric: tabular-nums;
       font-size: 15px;
-      color: #1e40af;
-      background: #eff6ff;
-      padding: 3px 9px;
-      border-radius: 8px;
       font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 4px 10px;
+      border-radius: 8px;
       white-space: nowrap;
       flex-shrink: 0;
+      letter-spacing: -0.02em;
     }
     .block-name {
       font-size: 16px;
@@ -145,209 +370,277 @@
     .status-badge {
       font-size: 12px;
       font-weight: 700;
-      padding: 3px 8px;
+      padding: 3px 9px;
       border-radius: 999px;
       white-space: nowrap;
     }
-    .status-badge.st-했다 { background: var(--green-bg); color: #15803d; }
-    .status-badge.st-변경 { background: var(--amber-bg); color: #b45309; }
-    .status-badge.st-못함 { background: var(--red-bg); color: #b91c1c; }
-    .status-badge.st-미입력 { background: #f3f4f6; color: #6b7280; }
-    .collapse-chevron {
-      font-size: 14px;
-      color: var(--muted);
-      width: 16px;
-      text-align: center;
-    }
-    .retro-toolbar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-    .retro-summary {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--muted);
-    }
-    .toolbar-btns {
-      display: flex;
-      gap: 6px;
-      flex-shrink: 0;
-    }
-    .mini-btn {
-      border: 1px solid var(--border);
-      background: #fff;
-      color: #374151;
-      border-radius: 8px;
-      padding: 6px 11px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .mini-btn:active { background: #f3f4f6; }
+    .status-badge.st-했다 { background: var(--done-bg); color: var(--done); }
+    .status-badge.st-변경 { background: var(--change-bg); color: var(--change); }
+    .status-badge.st-못함 { background: var(--miss-bg); color: var(--miss); }
+    .status-badge.st-미입력 { background: var(--surface-2); color: var(--muted); }
+    .collapse-chevron { width: 18px; height: 18px; color: var(--muted); transition: transform .2s ease; }
+    .card:not(.collapsed) .collapse-chevron { transform: rotate(90deg); }
+
     .block-sentence {
-      font-size: 14px;
-      color: #374151;
-      margin: 4px 0 12px 0;
-      line-height: 1.45;
+      font-family: var(--font-serif);
+      font-size: 14.5px;
+      font-weight: 500;
+      color: var(--ink-2);
+      margin: 2px 0 14px;
+      line-height: 1.7;
+      letter-spacing: -0.015em;
     }
+
+    /* 했다 / 변경 / 못함 */
     .status-group {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 8px;
     }
     .st-btn {
-      height: 44px;
-      border-radius: 10px;
-      border: 1.5px solid var(--border);
-      background: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 46px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--line);
+      background: var(--surface);
       font-size: 15px;
       font-weight: 700;
-      color: #4b5563;
+      color: var(--ink-2);
       cursor: pointer;
+      transition: background .15s ease, border-color .15s ease, color .15s ease, transform .1s ease;
     }
-    .st-btn.active-했다 { background: var(--green-bg); border-color: var(--green); color: #15803d; }
-    .st-btn.active-변경 { background: var(--amber-bg); border-color: var(--amber); color: #b45309; }
-    .st-btn.active-못함 { background: var(--red-bg); border-color: var(--red); color: #b91c1c; }
+    .st-btn svg { width: 16px; height: 16px; opacity: .55; }
+    .st-btn:active { transform: scale(0.97); }
+    .st-btn.active-했다 { background: var(--done-bg); border-color: var(--done); color: var(--done); }
+    .st-btn.active-변경 { background: var(--change-bg); border-color: var(--change); color: var(--change); }
+    .st-btn.active-못함 { background: var(--miss-bg); border-color: var(--miss); color: var(--miss); }
+    .st-btn[class*="active-"] svg { opacity: 1; }
 
     .detail-box {
       margin-top: 12px;
-      padding-top: 12px;
-      border-top: 1px dashed var(--border);
+      padding: 4px 14px 14px;
+      background: var(--surface-2);
+      border-radius: var(--radius-sm);
     }
+
+    /* 칩 */
     .chips {
       display: flex;
       flex-wrap: wrap;
-      gap: 7px;
-      margin: 6px 0 10px 0;
+      gap: 6px;
+      margin: 4px 0 6px;
     }
     .chip {
-      padding: 8px 12px;
-      border-radius: 20px;
-      border: 1px solid var(--border);
-      background: var(--chip-bg);
+      padding: 7px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
       font-size: 13px;
       font-weight: 600;
-      color: #374151;
+      color: var(--ink-2);
       cursor: pointer;
+      transition: background .15s ease, border-color .15s ease, color .15s ease;
     }
-    .chip.active { background: var(--chip-active); border-color: var(--chip-active); color: #fff; }
-    .chip.mode-비스트.active { background: #dc2626; border-color: #dc2626; }
-    .chip.mode-노멀.active { background: #1d4ed8; border-color: #1d4ed8; }
-    .chip.mode-릴렉스.active { background: #16a34a; border-color: #16a34a; }
+    .chip.active { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+    .chip.mode-비스트.active { background: var(--mode-beast); border-color: var(--mode-beast); }
+    .chip.mode-노멀.active { background: var(--mode-normal); border-color: var(--mode-normal); }
+    .chip.mode-릴렉스.active { background: var(--mode-relax); border-color: var(--mode-relax); }
+    @media (prefers-color-scheme: dark) {
+      .chip.mode-비스트.active, .chip.mode-노멀.active, .chip.mode-릴렉스.active { color: var(--on-accent); }
+    }
 
+    /* 입력 */
     .field-label {
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--muted);
-      margin: 8px 0 4px 0;
       display: block;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--muted);
+      margin: 14px 0 6px;
     }
+    .field-label:first-child { margin-top: 10px; }
+    .card > .field-label:first-child { margin-top: 0; }
     input[type="text"], input[type="number"] {
       width: 100%;
-      padding: 10px 12px;
-      border: 1px solid var(--border);
-      border-radius: 10px;
+      padding: 11px 13px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      font-family: inherit;
       font-size: 15px;
-      background: #fafafa;
+      color: var(--ink);
+      background: var(--surface);
+      outline: none;
+      transition: border-color .15s ease, box-shadow .15s ease;
+      -webkit-appearance: none;
+      appearance: none;
     }
+    .detail-box input[type="text"], .detail-box input[type="number"] { background: var(--surface); }
+    .card > input[type="text"], .card > input[type="number"], .card .row-2 input { background: var(--surface-2); border-color: transparent; }
+    input::placeholder { color: var(--muted); opacity: .8; }
+    input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
     .row-2 {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: 1.5fr 1fr;
       gap: 8px;
     }
+    .stack-8 > * + * { margin-top: 8px; }
+
+    .locked-section { opacity: 0.78; }
+    .locked-section input { pointer-events: auto; }
+
+    /* 주간 계획 카드 */
+    .plan-card { padding: 16px; }
+    .plan-card.is-rest { background: color-mix(in srgb, var(--surface) 70%, var(--surface-2)); }
+    .plan-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+    }
+    .plan-date { display: flex; align-items: baseline; gap: 8px; }
+    .plan-md {
+      font-family: var(--font-serif);
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .plan-dow { font-size: 13px; font-weight: 600; color: var(--muted); }
+    .plan-card.is-rest .plan-dow { color: var(--miss); }
+    .daytype-badge {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      color: var(--ink-2);
+      white-space: nowrap;
+    }
+    .plan-card.is-rest .daytype-badge { background: var(--miss-bg); color: var(--miss); }
+    .plan-card .field-label { margin-top: 12px; }
+    .plan-card .plan-head + .field-label { margin-top: 0; }
+
+    /* ───────── 하단 저장 ───────── */
     .sticky-footer {
       position: fixed;
       bottom: 0;
       left: 0;
       right: 0;
-      background: rgba(255,255,255,0.96);
-      border-top: 1px solid var(--border);
-      padding: 12px 16px;
+      padding: 14px 16px calc(14px + env(safe-area-inset-bottom));
+      background: linear-gradient(to top, var(--bg) 62%, color-mix(in srgb, var(--bg) 0%, transparent));
       display: flex;
       justify-content: center;
       z-index: 30;
     }
     .save-btn {
       width: 100%;
-      max-width: 576px;
-      height: 50px;
+      max-width: 572px;
+      height: 54px;
       border: none;
-      border-radius: 12px;
-      background: var(--primary);
-      color: #fff;
+      border-radius: 16px;
+      background: var(--ink);
+      color: var(--bg);
       font-size: 16px;
       font-weight: 700;
       cursor: pointer;
+      box-shadow: 0 6px 20px rgba(35, 33, 29, 0.18);
+      transition: transform .1s ease, opacity .15s ease, background .2s ease;
     }
+    .save-btn:active { transform: scale(0.985); }
     .save-btn.locked-btn {
-      background: #4b5563;
+      background: var(--surface);
+      color: var(--ink);
+      border: 1.5px solid var(--line-strong);
+      box-shadow: var(--shadow);
     }
     .save-btn:disabled { opacity: 0.55; }
-    .lock-banner {
-      background: #eef2ff;
-      border: 1px solid #c7d2fe;
-      color: #3730a3;
-      border-radius: 12px;
-      padding: 11px 14px;
-      font-size: 13px;
-      font-weight: 600;
-      margin-bottom: 12px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-    }
-    .locked-section {
-      opacity: 0.72;
-    }
+
+    /* 토스트 */
     .toast {
       position: fixed;
-      top: 72px;
       left: 50%;
-      transform: translateX(-50%);
-      background: #111827;
-      color: #fff;
-      padding: 10px 18px;
-      border-radius: 24px;
+      bottom: calc(86px + env(safe-area-inset-bottom));
+      transform: translate(-50%, 12px);
+      max-width: calc(100% - 40px);
+      background: var(--ink);
+      color: var(--bg);
+      padding: 11px 18px;
+      border-radius: 14px;
       font-size: 14px;
       font-weight: 600;
       z-index: 50;
-      display: none;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .2s ease, transform .2s ease;
+      text-align: center;
     }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    /* 상태 메시지 */
     .empty-msg {
       text-align: center;
       color: var(--muted);
-      padding: 36px 12px;
-      line-height: 1.6;
+      padding: 48px 16px;
+      line-height: 1.7;
+      font-size: 14px;
     }
-    .hidden { display: none; }
+    .spinner {
+      width: 22px; height: 22px;
+      margin: 0 auto 12px;
+      border-radius: 50%;
+      border: 2.5px solid var(--line-strong);
+      border-top-color: var(--accent);
+      animation: spin .8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @media (max-width: 360px) {
+      .header-date { font-size: 21px; }
+      .block-time { font-size: 14px; padding: 3px 8px; }
+      .st-btn svg { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; animation: none !important; }
+    }
   </style>
 </head>
 <body>
   <header>
-    <div class="top-bar">
-      <div class="app-title">가상 일기</div>
-      <input type="date" id="datePicker" class="date-picker" />
-    </div>
-    <div class="tabs">
-      <button class="tab-btn active" id="tabRetroBtn" onclick="switchTab('retro')">오늘 회고</button>
-      <button class="tab-btn" id="tabPlanBtn" onclick="switchTab('plan')">주간 계획</button>
+    <div class="header-inner">
+      <div class="top-bar">
+        <div class="title-wrap">
+          <div class="app-title">가상 일기</div>
+          <div class="header-date" id="headerDate">&nbsp;</div>
+        </div>
+        <label class="date-pill" aria-label="날짜 선택">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M3 9.5h18M8 3v3M16 3v3"/></svg>
+          <input type="date" id="datePicker" class="date-picker" />
+        </label>
+      </div>
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" id="tabRetroBtn" role="tab" onclick="switchTab('retro')">오늘 회고</button>
+        <button class="tab-btn" id="tabPlanBtn" role="tab" onclick="switchTab('plan')">주간 계획</button>
+      </div>
     </div>
   </header>
 
-  <div id="toast" class="toast"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <main>
-    <div id="loading" class="empty-msg">불러오는 중...</div>
+    <div id="loading" class="empty-msg"><div class="spinner"></div>불러오는 중...</div>
 
     <!-- 탭 1: 오늘 회고 + 내일 설정 -->
     <section id="retroView" class="hidden">
       <div id="lockBanner" class="lock-banner hidden">
-        <span>🔒 저장 완료 · 실수 방지를 위해 잠겨 있습니다.</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>
+        <span>저장 완료 · 실수 방지를 위해 잠겨 있습니다.</span>
       </div>
+
+      <div id="retroProgress"></div>
+
       <div id="retroToolbar" class="retro-toolbar hidden">
         <span id="retroSummary" class="retro-summary"></span>
         <div class="toolbar-btns">
@@ -355,17 +648,18 @@
           <button type="button" class="mini-btn" onclick="expandAllCards()">전체 펴기</button>
         </div>
       </div>
+
       <div id="retroLockWrapper">
         <div id="blocksContainer"></div>
 
-        <div class="section-title">예정에 없던 일 추가 (선택)</div>
-        <div class="card">
+        <div class="section-title">예정에 없던 일 <span class="section-sub">선택</span></div>
+        <div class="card stack-8">
           <input type="text" id="extraName" placeholder="예: 갑작스러운 미팅, 아이 병원" />
-          <div class="row-2" style="margin-top:8px;">
-            <input type="text" id="extraTime" placeholder="시각 (예: 15:00–16:00)" />
-            <input type="number" id="extraDur" placeholder="길이(분)" />
+          <div class="row-2">
+            <input type="text" id="extraTime" placeholder="시각 (15:00–16:00)" />
+            <input type="number" id="extraDur" placeholder="길이(분)" inputmode="numeric" />
           </div>
-          <input type="text" id="extraMemo" placeholder="메모 (선택)" style="margin-top:8px;" />
+          <input type="text" id="extraMemo" placeholder="메모 (선택)" />
         </div>
 
         <div id="tomorrowSection"></div>
@@ -374,7 +668,7 @@
 
     <!-- 탭 2: 주간 계획 (향후 14일) -->
     <section id="planView" class="hidden">
-      <div class="section-title">향후 14일 계획 (예고 모드 · 자기계발 주제 · 연차/휴일)</div>
+      <div class="section-title">향후 14일 <span class="section-sub">예고 모드 · 자기계발 · 연차/휴일</span></div>
       <div id="plansContainer"></div>
     </section>
   </main>
@@ -406,11 +700,30 @@
     const MODES = ['비스트', '노멀', '릴렉스'];
     const DAY_TYPES = ['평일', '토요일', '일요일·공휴일'];
 
+    const ICONS = {
+      '했다': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+      '변경': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3.5-3.5M20 16H7l3.5 3.5"/></svg>',
+      '못함': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>',
+      chevron: '<svg class="collapse-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5.5l6.5 6.5L9 18.5"/></svg>',
+    };
+
+    let toastTimer = null;
     function showToast(msg) {
       const el = document.getElementById('toast');
       el.textContent = msg;
-      el.style.display = 'block';
-      setTimeout(() => { el.style.display = 'none'; }, 2400);
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { el.classList.remove('show'); }, 2400);
+    }
+
+    function renderHeaderDate() {
+      const el = document.getElementById('headerDate');
+      if (!state || !state.todayStr) { el.innerHTML = '&nbsp;'; return; }
+      const parts = String(state.todayStr).split('-');
+      const m = Number(parts[1]);
+      const d = Number(parts[2]);
+      const dow = state.todayDow ? `<span class="dow">${escapeHtml(state.todayDow)}요일</span>` : '';
+      el.innerHTML = `${m}월 ${d}일${dow}`;
     }
 
     function resetExpandedForLockState() {
@@ -459,7 +772,7 @@
 
       if (currentTab === 'retro') {
         btn.classList.toggle('locked-btn', retroLocked);
-        btn.textContent = retroLocked ? '🔒 잠금 해제하고 수정하기' : '오늘 회고 & 내일 설정 저장';
+        btn.textContent = retroLocked ? '잠금 해제하고 수정하기' : '오늘 회고 & 내일 설정 저장';
       } else {
         btn.classList.remove('locked-btn');
         btn.textContent = '주간 계획 저장';
@@ -468,13 +781,13 @@
 
     function promptUnlockIfLocked() {
       if (!retroLocked) return true;
-      const ok = window.confirm('⚠️ 이미 저장된 회고입니다.\n잠금을 해제하고 수정하시겠습니까?');
+      const ok = window.confirm('이미 저장된 회고입니다.\n잠금을 해제하고 수정하시겠습니까?');
       if (ok) {
         retroLocked = false;
         resetExpandedForLockState();
         renderRetro();
         applyLockUI();
-        showToast('🔓 잠금이 해제되었습니다. 수정 후 다시 저장해 주세요.');
+        showToast('잠금이 해제되었습니다. 수정 후 다시 저장해 주세요.');
         return true;
       }
       return false;
@@ -484,6 +797,8 @@
       currentTab = tab;
       document.getElementById('tabRetroBtn').classList.toggle('active', tab === 'retro');
       document.getElementById('tabPlanBtn').classList.toggle('active', tab === 'plan');
+      document.getElementById('tabRetroBtn').setAttribute('aria-selected', tab === 'retro');
+      document.getElementById('tabPlanBtn').setAttribute('aria-selected', tab === 'plan');
       document.getElementById('retroView').classList.toggle('hidden', tab !== 'retro');
       document.getElementById('planView').classList.toggle('hidden', tab !== 'plan');
       applyLockUI();
@@ -496,7 +811,7 @@
         return;
       }
 
-      loadingEl.textContent = '불러오는 중...';
+      loadingEl.innerHTML = '<div class="spinner"></div>불러오는 중...';
       loadingEl.classList.remove('hidden');
       document.getElementById('retroView').classList.add('hidden');
       document.getElementById('planView').classList.add('hidden');
@@ -517,6 +832,7 @@
         retroLocked = planned.some(b => String(b.status || '').trim() !== '');
         resetExpandedForLockState();
         document.getElementById('datePicker').value = state.todayStr;
+        renderHeaderDate();
         loadingEl.classList.add('hidden');
         renderRetro();
         renderTomorrow();
@@ -527,26 +843,56 @@
       }
     }
 
+    function renderProgress(planned) {
+      const box = document.getElementById('retroProgress');
+      if (!planned.length) { box.innerHTML = ''; return; }
+      const total = planned.length;
+      const done = planned.filter(b => b.status === '했다').length;
+      const chg = planned.filter(b => b.status === '변경').length;
+      const miss = planned.filter(b => b.status === '못함').length;
+      const none = total - done - chg - miss;
+      const pct = n => (n / total * 100).toFixed(2) + '%';
+      box.innerHTML = `
+        <div class="card progress-card">
+          <div class="progress-top">
+            <span class="progress-label">오늘의 기록</span>
+            <span class="progress-count"><b>${total - none}</b>/ ${total}</span>
+          </div>
+          <div class="progress-bar" aria-hidden="true">
+            ${done ? `<span class="seg seg-done" style="width:${pct(done)}"></span>` : ''}
+            ${chg ? `<span class="seg seg-change" style="width:${pct(chg)}"></span>` : ''}
+            ${miss ? `<span class="seg seg-miss" style="width:${pct(miss)}"></span>` : ''}
+          </div>
+          <div class="progress-legend">
+            <span><i class="dot dot-done"></i>했다 <b>${done}</b></span>
+            <span><i class="dot dot-change"></i>변경 <b>${chg}</b></span>
+            <span><i class="dot dot-miss"></i>못함 <b>${miss}</b></span>
+            <span><i class="dot dot-none"></i>미입력 <b>${none}</b></span>
+          </div>
+        </div>
+      `;
+    }
+
     function renderRetro() {
       const container = document.getElementById('blocksContainer');
       const planned = (state.blocks || []).filter(b => b.category === '계획');
+      renderProgress(planned);
       if (planned.length === 0) {
         document.getElementById('retroSummary').textContent = '';
-        container.innerHTML = '<div class="empty-msg">선택한 날짜(' + state.todayStr + ')에 생성된 일기 블록이 없습니다.</div>';
+        container.innerHTML = '<div class="empty-msg">선택한 날짜(' + escapeHtml(state.todayStr) + ')에<br/>생성된 일기 블록이 없습니다.</div>';
         return;
       }
 
-      const doneCnt = planned.filter(b => b.status === '했다').length;
-      const chgCnt = planned.filter(b => b.status === '변경').length;
-      const missCnt = planned.filter(b => b.status === '못함').length;
-      document.getElementById('retroSummary').textContent =
-        `총 ${planned.length}개 · 했다 ${doneCnt} · 변경 ${chgCnt} · 못함 ${missCnt}`;
+      document.getElementById('retroSummary').textContent = `블록 ${planned.length}개`;
 
-      container.innerHTML = planned.map((b, idx) => {
+      const heading = retroLocked ? '' : `<div class="section-title">오늘의 블록 <span class="section-sub">${planned.length}개</span></div>`;
+
+      container.innerHTML = heading + planned.map((b, idx) => {
         const showDetail = (b.status === '변경' || b.status === '못함');
         const isExpanded = !retroLocked || expandedCards.has(idx);
         const cardClasses = [
           'card',
+          'block-card',
           'status-' + (b.status || ''),
           retroLocked ? 'collapsible' : '',
           isExpanded ? '' : 'collapsed',
@@ -559,23 +905,23 @@
 
         const actualInput = b.plannedSelfDev > 0
           ? `<label class="field-label">실제 자기계발(분) · 계획 ${b.plannedSelfDev}분 (비우면 자동 계산)</label>
-             <input type="number" value="${b.actualSelfDev}" oninput="setField(${idx}, 'actualSelfDev', this.value)" placeholder="${b.plannedSelfDev}" />`
+             <input type="number" inputmode="numeric" value="${b.actualSelfDev}" oninput="setField(${idx}, 'actualSelfDev', this.value)" placeholder="${b.plannedSelfDev}" />`
           : '';
 
         return `
-          <div class="${cardClasses}" id="card-${idx}">
+          <article class="${cardClasses}" id="card-${idx}">
             <div class="block-head" ${retroLocked ? `onclick="toggleCardExpand(${idx})"` : ''}>
               <div class="block-head-left">
                 <span class="block-time">${escapeHtml(b.timeRange)}</span>
                 <span class="block-name">${escapeHtml(b.blockName)}</span>
               </div>
-              ${retroLocked ? `<div class="block-head-right"><span class="status-badge st-${statusLabel}">${statusLabel}</span><span class="collapse-chevron">${isExpanded ? '▾' : '▸'}</span></div>` : ''}
+              ${retroLocked ? `<div class="block-head-right"><span class="status-badge st-${statusLabel}">${statusLabel}</span>${ICONS.chevron}</div>` : ''}
             </div>
             <div class="block-body">
-              <div class="block-sentence">${escapeHtml(b.sentence)}</div>
+              <p class="block-sentence">${escapeHtml(b.sentence)}</p>
               <div class="status-group">
                 ${['했다', '변경', '못함'].map(st => `
-                  <button type="button" class="st-btn ${b.status === st ? 'active-' + st : ''}" onclick="setStatus(${idx}, '${st}')">${st}</button>
+                  <button type="button" class="st-btn ${b.status === st ? 'active-' + st : ''}" aria-pressed="${b.status === st}" onclick="setStatus(${idx}, '${st}')">${ICONS[st]}${st}</button>
                 `).join('')}
               </div>
               <div class="detail-box ${showDetail ? '' : 'hidden'}" id="detail-${idx}">
@@ -586,7 +932,7 @@
                 <input type="text" value="${escapeAttr(b.memo)}" oninput="setField(${idx}, 'memo', this.value)" placeholder="실제로 어떻게 바뀌었나요?" />
               </div>
             </div>
-          </div>
+          </article>
         `;
       }).join('');
     }
@@ -613,6 +959,11 @@
       planned[idx][key] = val;
     }
 
+    function shortDate(dateStr) {
+      const p = String(dateStr || '').split('-');
+      return p.length === 3 ? `${Number(p[1])}.${Number(p[2])}` : escapeHtml(dateStr);
+    }
+
     function renderTomorrow() {
       const sec = document.getElementById('tomorrowSection');
       const tp = state.tomorrowPlan;
@@ -629,7 +980,7 @@
       }).join('');
 
       sec.innerHTML = `
-        <div class="section-title">내일 설정 (${tp.dateStr} ${tp.dayOfWeek})</div>
+        <div class="section-title">내일 설정 <span class="section-sub">${shortDate(tp.dateStr)} ${escapeHtml(tp.dayOfWeek)}요일</span></div>
         <div class="card">
           <label class="field-label">내일 확정 모드</label>
           <div class="chips">${modeBtns}</div>
@@ -677,11 +1028,16 @@
           return `<button type="button" class="chip ${active}" onclick="togglePlanTopic(${idx}, '${t}')">${t}</button>`;
         }).join('');
 
+        const isRest = p.dayType && p.dayType !== '평일';
+
         return `
-          <div class="card">
-            <div class="block-head" style="margin-bottom:8px;">
-              <span class="block-name">${p.dateStr} (${p.dayOfWeek})</span>
-              <span class="block-time">${p.dayType}</span>
+          <article class="card plan-card ${isRest ? 'is-rest' : ''}">
+            <div class="plan-head">
+              <div class="plan-date">
+                <span class="plan-md">${shortDate(p.dateStr)}</span>
+                <span class="plan-dow">${escapeHtml(p.dayOfWeek)}요일</span>
+              </div>
+              <span class="daytype-badge">${escapeHtml(p.dayType || '미정')}</span>
             </div>
             <label class="field-label">예고 모드</label>
             <div class="chips">${modeChips}</div>
@@ -691,7 +1047,7 @@
             <div class="chips">${dayTypeChips}</div>
             <label class="field-label">회사에서 이것만은</label>
             <input type="text" value="${escapeAttr(p.workFocusLine)}" oninput="state.plans[${idx}].workFocusLine = this.value" placeholder="선택 입력" />
-          </div>
+          </article>
         `;
       }).join('');
     }
@@ -730,7 +1086,6 @@
       }
 
       const btn = document.getElementById('saveBtn');
-      const prevLabel = btn.textContent;
       btn.disabled = true;
       btn.textContent = '저장 중...';
 
@@ -756,10 +1111,10 @@
           retroLocked = true;
           resetExpandedForLockState();
           renderRetro();
-          showToast('🔒 ' + (res.message || '저장 및 잠금 완료!'));
+          showToast(res.message || '저장 및 잠금 완료!');
         } else {
           const res = await postApi({ action: 'savePlans', plans: state.plans });
-          showToast('✅ ' + (res.message || '주간 계획이 저장되었습니다!'));
+          showToast(res.message || '주간 계획이 저장되었습니다!');
         }
       } catch (err) {
         showToast('오류: ' + err.message);
