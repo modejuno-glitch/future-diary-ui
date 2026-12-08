@@ -624,6 +624,8 @@
       color: var(--muted);
       margin-left: 4px;
     }
+    .todo-warn { font-size: 13.5px; line-height: 1.5; color: #b91c1c; }
+    .todo-empty { font-size: 14px; color: var(--muted); }
 
     /* 내일 일정 선택 모달 */
     .modal-backdrop {
@@ -728,14 +730,15 @@
   <main>
     <div id="loading" class="empty-msg"><div class="spinner"></div>불러오는 중...</div>
 
+    <!-- 오늘의 할 일 (Google Tasks 미완료 항목 - 웹 앱 최상단, 모든 탭 공통) -->
+    <div id="todoSection"></div>
+
     <!-- 탭 1: 오늘 회고 + 내일 설정 -->
     <section id="retroView" class="hidden">
       <div id="lockBanner" class="lock-banner hidden">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>
         <span>저장 완료 · 실수 방지를 위해 잠겨 있습니다.</span>
       </div>
-
-      <div id="todoSection"></div>
 
       <div id="retroProgress"></div>
 
@@ -999,9 +1002,27 @@
 
     function renderTodos() {
       const sec = document.getElementById('todoSection');
-      const tasks = (state && state.pendingTasks) ? state.pendingTasks : [];
+      if (!state) { sec.innerHTML = ''; return; }
+      const tasks = state.pendingTasks || [];
+      if (state.pendingTasksOk === false) {
+        const errLine = state.pendingTasksError
+          ? `<div class="todo-due" style="margin:6px 0 0 0;">오류: ${escapeHtml(state.pendingTasksError)}</div>` : '';
+        sec.innerHTML = `
+          <div class="todo-card">
+            <div class="todo-title">오늘의 할 일</div>
+            <div class="todo-warn">⚠ 할 일을 불러오지 못했습니다. 구글 시트 메뉴 [가상 일기 → 테스트: 오늘 일기 미리보기]를 한 번 실행해 Google Tasks 권한을 허용해 주세요.</div>
+            ${errLine}
+          </div>
+        `;
+        return;
+      }
       if (tasks.length === 0) {
-        sec.innerHTML = '';
+        sec.innerHTML = `
+          <div class="todo-card">
+            <div class="todo-title">오늘의 할 일 (0)</div>
+            <div class="todo-empty">남은 할 일이 없습니다.</div>
+          </div>
+        `;
         return;
       }
       const itemsHtml = tasks.map(t => {
